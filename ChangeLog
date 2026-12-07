@@ -1,3 +1,17 @@
+nbxmpp 7.6.0 (22 Nov 2026)
+
+  New
+
+  * Client: Add cancel_tasks() method
+
+  Improvements
+
+  * SecurityLabel: Validate colors more strictly
+
+  Bug Fixes
+
+  * Search: Fix returning forms (#175)
+
 nbxmpp 7.5.0 (23 Oct 2026)
 
   New
