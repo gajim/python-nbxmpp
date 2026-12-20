@@ -26,6 +26,7 @@ from nbxmpp.protocol import SASL_AUTH_MECHS
 from nbxmpp.protocol import SASL_ERROR_CONDITIONS
 from nbxmpp.stringprep import saslprep
 from nbxmpp.structs import ChannelBindingData
+from nbxmpp.structs import UserAgentData
 from nbxmpp.util import b64decode
 from nbxmpp.util import b64encode
 from nbxmpp.util import LogAdapter
@@ -73,6 +74,7 @@ class SASL:
         self._sasl_ns: str | None = None
         self._mechanism: BaseMechanism | None = None
         self._error: tuple[str | None, str | None] | None = None
+        self._user_agent: UserAgentData | None = None
 
         self._log = LogAdapter(log, {"context": client.log_context})
 
@@ -126,6 +128,7 @@ class SASL:
         self._sasl_ns = Namespace.SASL
         if features.has_sasl_2():
             self._sasl_ns = Namespace.SASL2
+            self._user_agent = self._client.get_user_agent()
 
         self._log.info("Using %s", self._sasl_ns)
         self._log.info("Allowed mechanisms: %s", self._allowed_mechs)
@@ -200,7 +203,9 @@ class SASL:
     def _send_initiate(self) -> None:
         assert self._mechanism is not None
         data = self._mechanism.get_initiate_data()
-        nonza = get_initiate_nonza(self._sasl_ns, self._mechanism.name, data)
+        nonza = get_initiate_nonza(
+            self._sasl_ns, self._mechanism.name, data, self._user_agent
+        )
         self._client.send_nonza(nonza)
 
     def _on_challenge(self, stanza: Protocol) -> None:
@@ -266,7 +271,9 @@ class SASL:
             self._client.set_state(StreamState.AUTH_SUCCESSFUL)
 
 
-def get_initiate_nonza(ns: str, mechanism: str, data: str | None) -> Node:
+def get_initiate_nonza(
+    ns: str, mechanism: str, data: str | None, user_agent: UserAgentData | None
+) -> Node:
 
     if ns == Namespace.SASL:
         node = Node("auth", attrs={"xmlns": ns, "mechanism": mechanism})
@@ -277,6 +284,14 @@ def get_initiate_nonza(ns: str, mechanism: str, data: str | None) -> Node:
         node = Node("authenticate", attrs={"xmlns": ns, "mechanism": mechanism})
         if data is not None:
             node.setTagData("initial-response", data)
+
+        if user_agent is not None:
+            user_agent_node = node.addChild("user-agent", attrs={"id": user_agent.id})
+            if user_agent.software:
+                user_agent_node.setTagData("software", user_agent.software)
+
+            if user_agent.device:
+                user_agent_node.setTagData("device", user_agent.device)
 
     return node
 
