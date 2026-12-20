@@ -41,6 +41,7 @@ from nbxmpp.protocol import StanzaMalformed
 from nbxmpp.protocol import TLSRequest
 from nbxmpp.protocol import WebsocketCloseHeader
 from nbxmpp.sasl import SASL
+from nbxmpp.sasl import UserAgentData
 from nbxmpp.simplexml import Node
 from nbxmpp.smacks import Smacks
 from nbxmpp.structs import ProxyData
@@ -192,6 +193,7 @@ class Client(Observable):
         self._local_address: Gio.SocketAddress | None = None
         self._remote_address: str | None = None
         self._mode: Mode = Mode.CLIENT
+        self._user_agent: UserAgentData | None = None
 
         self._fallback_ns: set[str] = set()
 
@@ -267,6 +269,12 @@ class Client(Observable):
 
     def set_mode(self, mode: Mode) -> None:
         self._mode = mode
+
+    def set_user_agent(self, id_: str, software: str, device: str) -> None:
+        self._user_agent = UserAgentData(id=id_, software=software, device=device)
+
+    def get_user_agent(self) -> UserAgentData | None:
+        return self._user_agent
 
     @property
     def custom_host(self) -> CustomHostT | None:

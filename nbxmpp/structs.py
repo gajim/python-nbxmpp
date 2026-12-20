@@ -1484,6 +1484,13 @@ class ChannelBindingData:
 
 
 @dataclass
+class UserAgentData:
+    id: str
+    software: str
+    device: str
+
+
+@dataclass
 class MDSData:
     jid: JID
     stanza_id: str
